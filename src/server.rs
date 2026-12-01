@@ -7,7 +7,7 @@ use russh::keys::ssh_key::PublicKey;
 use russh::server::{Auth, ChannelOpenHandle, Handler, Msg, Server, Session};
 use russh::{Channel, ChannelId, Pty};
 use tokio::sync::Mutex;
-use tracing::{info, warn};
+use tracing::{error, info, warn};
 
 use crate::config::AppConfig;
 use crate::ssh::TerminalHandle;
@@ -58,6 +58,13 @@ impl AppServer {
 
 impl Server for AppServer {
     type Handler = Self;
+
+    // russh only reports session failures at `debug` level; surface them at
+    // `error` so connection teardowns (e.g. abrupt resets) are never silent.
+    fn handle_session_error(&mut self, error: anyhow::Error) {
+        error!("ssh session failed: {error:#}");
+    }
+
     fn new_client(&mut self, addr: Option<std::net::SocketAddr>) -> Self {
         let s = self.clone();
         self.id += 1;
