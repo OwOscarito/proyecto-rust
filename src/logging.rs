@@ -1,13 +1,14 @@
-use tracing::Level;
-use tracing_subscriber::fmt;
+use tracing_subscriber::{EnvFilter, fmt};
 
 /// Initializes the global logging subscriber.
 ///
-/// Only `info`, `warn` and `error` events are recorded; `debug` and
-/// `trace` events are filtered out.
+/// Level is taken from `RUST_LOG` (e.g. `debug`, `russh=debug`);
+/// defaults to `info`, filtering out `debug` and `trace` events.
 pub fn init() {
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+
     fmt()
-        .with_max_level(Level::INFO)
+        .with_env_filter(filter)
         .try_init()
         .expect("Failed to initialize logging");
 }
