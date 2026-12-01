@@ -10,6 +10,7 @@ Rust terminal social app inspired in Club Penguin
 | t       | open chat |
 | y       | dance     |
 | u       | wave      |
+| c       | change color |
 | q       | quit      |
 
 # Features
@@ -17,8 +18,8 @@ Rust terminal social app inspired in Club Penguin
 - [x] Multiplayer
 - [x] Chat
 - [x] Emotes
-- [ ] Different rooms
-- [ ] Penguin Personalization
+- [x] Different rooms
+- [x] Penguin Personalization
 - [ ] Penguin data persistence
 
 # Run
