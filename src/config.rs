@@ -1,26 +1,42 @@
 use std::{fs::OpenOptions, io::Write, os::unix::fs::OpenOptionsExt, path::Path, time::Duration};
 
 use anyhow::{Context, Result};
-use confique::Config;
 use russh::keys::ssh_key::LineEnding;
 use russh::keys::{Algorithm, PrivateKey};
 use russh::server::Config as RusshConfig;
 use tracing::info;
 
-/// File read on startup to configure the server. Environment variables
-/// (`HOST`, `PORT`, `KEY_FILE_PATH`) override values from this file.
-const CONFIG_FILE: &str = "config.toml";
+/// Reads configuration from environment variables: `HOST`, `PORT`,
+#[derive(Debug)]
+struct UserConfig {
+    host: String,
+    port: u16,
+    key_file_path: String,
+}
 
-#[derive(Config, Debug)]
-pub struct UserConfig {
-    #[config(env = "HOST", default = "0.0.0.0")]
-    pub host: String,
+impl UserConfig {
+    fn from_env() -> Result<Self> {
+        Ok(Self {
+            host: env_var("HUMBOLDTI_HOST", "0.0.0.0".to_string()),
+            port: env_var("HUMBOLDTI_PORT", 2222),
+            key_file_path: env_var("HUMBOLDTI_KEY_PATH", "./humboldti_key".to_string()),
+        })
+    }
+}
 
-    #[config(env = "PORT", default = 2222)]
-    pub port: u16,
-
-    #[config(env = "KEY_FILE_PATH", default = "./humboldti_key")]
-    pub key_file_path: String,
+/// Reads an environment variable, falling back to `default` when unset.
+fn env_var<T: std::str::FromStr>(name: &str, default: T) -> T {
+    match std::env::var(name) {
+        Ok(value) => value
+            .parse()
+            .unwrap_or_else(|_| {
+                tracing::warn!(
+                    "Invalid value for {name}, falling back to default"
+                );
+                default
+            }),
+        Err(_) => default,
+    }
 }
 
 #[derive(Debug)]
@@ -31,13 +47,10 @@ pub struct AppConfig {
 }
 
 impl AppConfig {
-    /// Loads configs from config file
+    /// Loads configuration from environment variables
     pub fn load() -> Result<Self> {
-        let user_config = UserConfig::builder()
-            .env()
-            .file(CONFIG_FILE)
-            .load()
-            .context(format!("Failed loading {CONFIG_FILE}"))?;
+        let user_config = UserConfig::from_env()
+            .context("Failed loading configuration from environment")?;
 
         Self::from_user_config(user_config)
     }
@@ -64,8 +77,12 @@ impl AppConfig {
 
 fn load_or_create_key(path: &Path) -> Result<PrivateKey> {
     if path.exists() {
-        return russh::keys::load_secret_key(path, None)
+        let result = russh::keys::load_secret_key(path, None)
             .with_context(|| format!("Failed loading host key from '{}'", path.display()));
+        if result.is_ok() {
+          info!("Key loaded from: '{}'", path.display());
+          return result;
+        }
     }
 
     let key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519)

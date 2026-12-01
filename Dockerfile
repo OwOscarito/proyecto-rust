@@ -21,6 +21,10 @@ WORKDIR /app
 
 COPY --from=builder /build/target/release/humboldti humboldti
 
+ENV HUMBOLDTI_HOST=0.0.0.0
+ENV HUMBOLDTI_PORT=2222
+ENV HUMBOLDTI_KEY_PATH=/app/humboldti_key
+
 EXPOSE 2222/tcp
 EXPOSE 2222/udp
 
