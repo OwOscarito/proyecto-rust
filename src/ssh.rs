@@ -1,6 +1,7 @@
 use ratatui::{Terminal, backend::CrosstermBackend};
 use russh::{ChannelId, server::Handle};
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
+use tracing::error;
 
 #[derive(Debug)]
 pub struct TerminalHandle {
@@ -16,7 +17,7 @@ impl TerminalHandle {
             while let Some(data) = receiver.recv().await {
                 let result = handle.data(channel_id, data).await;
                 if result.is_err() {
-                    eprintln!("Failed to send data: {result:?}");
+                    error!("Failed to send data: {result:?}");
                 }
             }
         });

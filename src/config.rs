@@ -5,6 +5,7 @@ use confique::Config;
 use russh::keys::ssh_key::LineEnding;
 use russh::keys::{Algorithm, PrivateKey};
 use russh::server::Config as RusshConfig;
+use tracing::info;
 
 /// File read on startup to configure the server. Environment variables
 /// (`HOST`, `PORT`, `KEY_FILE_PATH`) override values from this file.
@@ -82,6 +83,6 @@ fn load_or_create_key(path: &Path) -> Result<PrivateKey> {
     file.write_all(openssh.as_bytes())
         .with_context(|| format!("Failed writing host key file '{}'", path.display()))?;
 
-    println!("Generated new host key at '{}'", path.display());
+    info!("Generated new host key at '{}'", path.display());
     Ok(key)
 }

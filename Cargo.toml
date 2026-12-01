@@ -11,3 +11,5 @@ tokio = "1.53.1"
 diesel = { version = "2.2.0", features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }
 rand = "0.10.2"
 confique = { version = "0.4.0", features = ["toml"] }
+tracing = "0.1.44"
+
