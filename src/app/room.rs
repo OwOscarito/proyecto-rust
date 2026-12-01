@@ -1,4 +1,4 @@
-use rand::{Rng, RngExt};
+use rand::RngExt;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 

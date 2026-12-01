@@ -7,6 +7,7 @@ use russh::keys::ssh_key::PublicKey;
 use russh::server::{Auth, ChannelOpenHandle, Handler, Msg, Server, Session};
 use russh::{Channel, ChannelId, Pty};
 use tokio::sync::Mutex;
+use tracing::{info, warn};
 
 use crate::config::AppConfig;
 use crate::ssh::TerminalHandle;
@@ -57,9 +58,13 @@ impl AppServer {
 
 impl Server for AppServer {
     type Handler = Self;
-    fn new_client(&mut self, _: Option<std::net::SocketAddr>) -> Self {
+    fn new_client(&mut self, addr: Option<std::net::SocketAddr>) -> Self {
         let s = self.clone();
         self.id += 1;
+        match addr {
+            Some(addr) => info!(client = self.id, %addr, "new client connecting"),
+            None => info!(client = self.id, "new client connecting (unknown address)"),
+        }
         s
     }
 }
@@ -86,9 +91,13 @@ impl Handler for AppServer {
 
         let mut clients = self.clients.lock().await;
         clients.insert(self.id, terminal);
+        info!(client = self.id, "channel opened");
 
         if let Some(username) = &self.username {
             self.app.lock().await.connect(self.id, username);
+            info!(client = self.id, %username, "client authenticated and connected");
+        } else {
+            warn!(client = self.id, "channel opened without authentication");
         }
 
         reply.accept().await;
@@ -113,6 +122,7 @@ impl Handler for AppServer {
 
         if should_quit {
             self.clients.lock().await.remove(&self.id);
+            info!(client = self.id, "client quit, closing channel");
             session.close(channel)?;
         }
 
@@ -181,6 +191,7 @@ impl Handler for AppServer {
 impl Drop for AppServer {
     fn drop(&mut self) {
         let id = self.id;
+        info!(client = id, "client disconnected");
         let clients = self.clients.clone();
         let app = self.app.clone();
         tokio::spawn(async move {

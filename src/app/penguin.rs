@@ -9,7 +9,7 @@ use ratatui::{
     style::{Color, Style}
 };
 
-use crate::app::ascii::{DANCE_FRAMES, PenguinAscii, WAVE_FRAMES};
+use crate::app::ascii::{DANCE_FRAMES, PenguinAscii};
 
 pub const PENGUIN_WIDTH: u16 = 9;
 pub const PENGUIN_HEIGHT: u16 = 5;
@@ -111,7 +111,7 @@ impl Penguin {
             const FRAME_DURATION: Duration = Duration::from_millis(250);
 
             if self.last_frame.elapsed() >= FRAME_DURATION {
-                self.frame = self.frame + 1;
+                self.frame += 1;
                 if self.frame >= 5 {
                     self.waving = false;
                     self.ascii = PenguinAscii::South;
