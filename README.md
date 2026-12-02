@@ -20,7 +20,7 @@ Rust terminal social app inspired in Club Penguin
 - [x] Emotes
 - [x] Different rooms
 - [x] Penguin Personalization
-- [ ] Penguin data persistence
+- [x] Penguin data persistence
 
 # Run
 
