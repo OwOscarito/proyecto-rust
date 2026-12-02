@@ -3,7 +3,7 @@ use std::{collections::HashMap, sync::Arc};
 use ratatui::backend::CrosstermBackend;
 use ratatui::layout::Rect;
 use ratatui::{Terminal, TerminalOptions, Viewport};
-use russh::keys::ssh_key::PublicKey;
+use russh::keys::ssh_key::{HashAlg, PublicKey};
 use russh::server::{Auth, ChannelOpenHandle, Handler, Msg, Server, Session};
 use russh::{Channel, ChannelId, Pty};
 use tokio::sync::Mutex;
@@ -20,6 +20,7 @@ pub struct AppServer {
 
     id: usize,
     username: Option<String>,
+    key: Option<String>,
 }
 
 impl AppServer {
@@ -29,6 +30,7 @@ impl AppServer {
             clients: Arc::new(Mutex::new(HashMap::new())),
             id: 0,
             username: None,
+            key: None,
         }
     }
 
@@ -100,8 +102,8 @@ impl Handler for AppServer {
         clients.insert(self.id, terminal);
         info!(client = self.id, "channel opened");
 
-        if let Some(username) = &self.username {
-            self.app.lock().await.connect(self.id, username);
+        if let (Some(username), Some(key)) = (&self.username, &self.key) {
+            self.app.lock().await.connect(self.id, username, key);
             info!(client = self.id, %username, "client authenticated and connected");
         } else {
             warn!(client = self.id, "channel opened without authentication");
@@ -111,8 +113,9 @@ impl Handler for AppServer {
         Ok(())
     }
 
-    async fn auth_publickey(&mut self, username: &str, _: &PublicKey) -> Result<Auth, Self::Error> {
+    async fn auth_publickey(&mut self, username: &str, key: &PublicKey) -> Result<Auth, Self::Error> {
         self.username = Some(username.to_string());
+        self.key = Some(key.fingerprint(HashAlg::Sha256).to_string());
         Ok(Auth::Accept)
     }
 

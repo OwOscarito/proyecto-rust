@@ -32,6 +32,7 @@ pub struct App {
     world: Room,
     screen: Screen,
     chats: HashMap<usize, Chat>,
+    keys: HashMap<usize, String>, 
     saved: HashMap<String, Penguin>,
 }
 
@@ -40,20 +41,26 @@ impl App {
         Self::default()
     }
 
-    pub fn connect(&mut self, id: usize, username: &str) {
-        match self.saved.remove(username) {
-            Some(penguin) => self.world.insert_penguin(id, penguin),
+    pub fn connect(&mut self, id: usize, username: &str, key: &str) {
+        match self.saved.remove(key) {
+            Some(mut penguin) => {
+                penguin.set_name(username.to_string());
+                self.world.insert_penguin(id, penguin);
+            }
             None => self.world.add_penguin(id, username.to_string(), 0),
         }
+        self.keys.insert(id, key.to_string());
         self.chats.insert(id, Chat::default());
     }
 
     pub fn disconnect(&mut self, id: usize) {
         self.chats.remove(&id);
-        
-        if let Some(penguin) = self.world.remove_penguin(id) {
-            self.saved.insert(penguin.name().to_string(), penguin);
-        }        
+
+        if let Some(key) = self.keys.remove(&id) {
+            if let Some(penguin) = self.world.remove_penguin(id) {
+                self.saved.insert(key, penguin);
+            }
+        }       
     }
 
     pub fn update(&mut self) {

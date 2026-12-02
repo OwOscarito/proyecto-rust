@@ -160,6 +160,10 @@ impl Penguin {
     pub fn next_color(&mut self) {
         self.color = (self.color + 1) % PENGUIN_COLORS.len();
     }
+
+    pub fn set_name(&mut self, name: String) {
+        self.name = name;
+    }
 }
 
 impl<'a> Widget for &Penguin {
