@@ -47,6 +47,10 @@ impl Room {
         self.penguins.insert(id, penguin);
     }
 
+    pub fn insert_penguin(&mut self, id: usize, penguin: Penguin) {
+        self.penguins.insert(id, penguin);
+    }
+
     fn random_position(&self) -> (u16, u16) {
         let max_x = ROOM_WIDTH.saturating_sub(PENGUIN_WIDTH + 1);
         let max_y = ROOM_HEIGHT.saturating_sub(PENGUIN_HEIGHT + 2);

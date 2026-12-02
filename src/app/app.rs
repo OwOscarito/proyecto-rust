@@ -10,7 +10,7 @@ use ratatui::{
 
 use crate::app::{
     ascii::ROOM_DECORATIONS,
-    penguin::{MoveDirection, PENGUIN_HEIGHT, PENGUIN_WIDTH},
+    penguin::{MoveDirection, PENGUIN_HEIGHT, PENGUIN_WIDTH, Penguin},
     room::{ROOM_NAMES, ROOM_HEIGHT, ROOM_WIDTH, Room},
 };
 
@@ -32,6 +32,7 @@ pub struct App {
     world: Room,
     screen: Screen,
     chats: HashMap<usize, Chat>,
+    saved: HashMap<String, Penguin>,
 }
 
 impl App {
@@ -40,16 +41,19 @@ impl App {
     }
 
     pub fn connect(&mut self, id: usize, username: &str) {
-        // Por mientras al ingresas todos se conectan en la misma
-        let room_id = 0;
-        self.world.add_penguin(id, username.to_string(), room_id);
-
+        match self.saved.remove(username) {
+            Some(penguin) => self.world.insert_penguin(id, penguin),
+            None => self.world.add_penguin(id, username.to_string(), 0),
+        }
         self.chats.insert(id, Chat::default());
     }
 
     pub fn disconnect(&mut self, id: usize) {
-        self.world.remove_penguin(id);
         self.chats.remove(&id);
+        
+        if let Some(penguin) = self.world.remove_penguin(id) {
+            self.saved.insert(penguin.name().to_string(), penguin);
+        }        
     }
 
     pub fn update(&mut self) {
