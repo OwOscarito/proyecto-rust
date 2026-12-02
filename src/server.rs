@@ -201,13 +201,14 @@ impl Handler for AppServer {
 impl Drop for AppServer {
     fn drop(&mut self) {
         let id = self.id;
-        info!(client = id, "client disconnected");
-        let clients = self.clients.clone();
         let app = self.app.clone();
+        let clients = self.clients.clone();
         tokio::spawn(async move {
-            let mut clients = clients.lock().await;
-            clients.remove(&id);
-            app.lock().await.disconnect(id);
+            let mut lock_app = app.lock().await;
+            let mut lock_clients = clients.lock().await;
+            lock_clients.remove(&id);
+            lock_app.disconnect(id);
         });
+        info!(client = id, "client disconnected");
     }
 }
